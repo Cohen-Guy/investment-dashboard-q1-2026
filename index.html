@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>India AI & Data Center Infrastructure Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+    --bg: #07111f;
+    --panel: #0c1b2e;
+    --panel2: #10233b;
+    --panel3: #132b49;
+    --text: #eef5ff;
+    --muted: #9fb4cc;
+    --line: rgba(255,255,255,0.10);
+    --gold: #f5c76b;
+    --green: #3ee28a;
+    --red: #ff5f6d;
+    --orange: #ffb347;
+    --blue: #6bb8ff;
+    --purple: #b892ff;
+    --shadow: 0 20px 55px rgba(0,0,0,0.30);
+    --radius: 22px;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at 20% 0%, rgba(107,184,255,0.18), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(245,199,107,0.14), transparent 28%),
+        linear-gradient(135deg, #050b14 0%, #07111f 42%, #091827 100%);
+    min-height: 100vh;
+}
+.app {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+}
+.sidebar {
+    border-right: 1px solid var(--line);
+    background: rgba(5,11,20,0.72);
+    backdrop-filter: blur(16px);
+    padding: 26px 20px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+.brand {
+    margin-bottom: 26px;
+}
+.brand .kicker {
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+.brand h1 {
+    font-size: 22px;
+    line-height: 1.15;
+    margin: 8px 0 8px 0;
+}
+.brand p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+.nav {
+    display: grid;
+    gap: 8px;
+    margin-top: 22px;
+}
+.nav button {
+    width: 100%;
+    text-align: left;
+    border: 1px solid transparent;
+    color: var(--muted);
+    background: transparent;
+    padding: 12px 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.18s ease;
+}
+.nav button:hover, .nav button.active {
+    color: var(--text);
+    background: rgba(255,255,255,0.075);
+    border-color: rgba(255,255,255,0.10);
+}
+.sidebox {
+    margin-top: 28px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.045);
+}
+.sidebox .label {
+    color: var(--muted);
+    font-size: 12px;
+}
+.sidebox .value {
+    margin-top: 5px;
+    font-size: 14px;
+    font-weight: 650;
+}
+.content {
+    padding: 28px;
+    overflow: hidden;
+}
+.hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: flex-start;
+    margin-bottom: 22px;
+}
+.hero h2 {
+    margin: 0;
+    font-size: 32px;
+    letter-spacing: -0.7px;
+}
+.hero p {
+    margin: 8px 0 0 0;
+    color: var(--muted);
+}
+.badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.045);
+    font-size: 12px;
+}
+.badge strong {
+    color: var(--text);
+}
+.grid {
+    display: grid;
+    gap: 16px;
+}
+.cards {
+    grid-template-columns: repeat(6, minmax(140px, 1fr));
+}
+.card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.085), rgba(255,255,255,0.040));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 17px;
+    box-shadow: var(--shadow);
+    min-height: 112px;
+}
+.card .label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+.card .value {
+    margin-top: 10px;
+    font-size: 26px;
+    font-weight: 760;
+    letter-spacing: -0.4px;
+}
+.card .sub {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.positive {
+    color: var(--green) !important;
+}
+.negative {
+    color: var(--red) !important;
+}
+.neutral {
+    color: var(--muted) !important;
+}
+.warning {
+    color: var(--orange) !important;
+}
+.panel {
+    background: rgba(12,27,46,0.72);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+}
+.panel h3 {
+    margin: 0 0 14px 0;
+    font-size: 18px;
+}
+.panel .panel-subtitle {
+    margin-top: -8px;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 14px;
+}
+.two-col {
+    grid-template-columns: 1.25fr 1fr;
+}
+.three-col {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+.chart-box {
+    height: 320px;
+}
+.signals {
+    display: grid;
+    gap: 10px;
+}
+.signal {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 13px;
+    background: rgba(255,255,255,0.045);
+}
+.signal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.signal-title {
+    font-weight: 720;
+}
+.signal-detail {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+.pill {
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.05);
+    white-space: nowrap;
+}
+.pill.Positive {
+    color: var(--green);
+    border-color: rgba(62,226,138,0.35);
+}
+.pill.Negative {
+    color: var(--red);
+    border-color: rgba(255,95,109,0.35);
+}
+.pill.Warning {
+    color: var(--orange);
+    border-color: rgba(255,179,71,0.35);
+}
+.pill.Info {
+    color: var(--blue);
+    border-color: rgba(107,184,255,0.35);
+}
+.section {
+    display: none;
+}
+.section.active {
+    display: block;
+}
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.toolbar input, .toolbar select {
+    background: rgba(255,255,255,0.07);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    outline: none;
+}
+.toolbar option {
+    background: #0c1b2e;
+    color: var(--text);
+}
+.table-wrap {
+    overflow: auto;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #11243c;
+    color: #cfe2f7;
+    text-align: left;
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    white-space: nowrap;
+}
+tbody td {
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    color: #e4edf8;
+    vertical-align: top;
+}
+tbody tr:hover {
+    background: rgba(255,255,255,0.045);
+}
+.small {
+    font-size: 12px;
+    color: var(--muted);
+}
+.scorebar {
+    width: 110px;
+    height: 8px;
+    background: rgba(255,255,255,0.10);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.scorebar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--red), var(--orange), var(--green));
+}
+.flag {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: rgba(255,179,71,0.12);
+    border: 1px solid rgba(255,179,71,0.25);
+    color: #ffd79a;
+    font-size: 11px;
+}
+.method-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+    gap: 14px;
+}
+.method-item {
+    padding: 14px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+.method-item h4 {
+    margin: 0 0 8px 0;
+}
+.method-item p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+}
+.footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+@media (max-width: 1180px) {
+    .app {
+        grid-template-columns: 1fr;
+    }
+    .sidebar {
+        position: relative;
+        height: auto;
+    }
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .two-col, .three-col {
+        grid-template-columns: 1fr;
+    }
+    .hero {
+        flex-direction: column;
+    }
+    .badge-row {
+        justify-content: flex-start;
+    }
+}
+@media print {
+    body {
+        background: white;
+        color: black;
+    }
+    .sidebar, .toolbar {
+        display: none;
+    }
+    .app {
+        display: block;
+    }
+    .section {
+        display: block !important;
+        page-break-after: always;
+    }
+    .panel, .card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+    }
+}
+</style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="kicker">Investment Intelligence</div>
+            <h1>India AI & Data Center Infrastructure</h1>
+            <p>Dynamic dashboard for monitoring Indian listed exposure across the AI / data center value chain.</p>
+        </div>
+        <div class="nav">
+            <button class="active" onclick="showSection('executive', this)">Executive Dashboard</button>
+            <button onclick="showSection('valuechain', this)">Value Chain View</button>
+            <button onclick="showSection('scorecard', this)">Stock Scorecard</button>
+            <button onclick="showSection('attribution', this)">Performance Attribution</button>
+            <button onclick="showSection('risk', this)">Risk & Data Quality</button>
+            <button onclick="showSection('methodology', this)">Methodology</button>
+        </div>
+        <div class="sidebox">
+            <div class="label">As of</div>
+            <div class="value" id="sideAsOf"></div>
+        </div>
+        <div class="sidebox">
+            <div class="label">Provider mode</div>
+            <div class="value" id="sideProvider"></div>
+        </div>
+        <div class="sidebox">
+            <div class="label">Universe</div>
+            <div class="value" id="sideUniverse"></div>
+        </div>
+    </aside>
+
+    <main class="content">
+        <div class="hero">
+            <div>
+                <h2>Executive Investment Dashboard</h2>
+                <p>Performance, attribution, concentration, data quality and AI/DC relevance in one view.</p>
+            </div>
+            <div class="badge-row">
+                <span class="badge">Generated <strong id="generatedAt"></strong></span>
+                <span class="badge">Benchmark <strong>Nifty 50</strong></span>
+                <span class="badge">Method <strong>Equal-weight + scoring</strong></span>
+            </div>
+        </div>
+
+        <section id="executive" class="section active">
+            <div class="grid cards">
+                <div class="card"><div class="label">Basket YTD</div><div class="value" id="cardBasketYtd"></div><div class="sub">Included names, equal weight</div></div>
+                <div class="card"><div class="label">Core YTD</div><div class="value" id="cardCoreYtd"></div><div class="sub">Core infrastructure names</div></div>
+                <div class="card"><div class="label">Nifty 50 YTD</div><div class="value" id="cardBenchmarkYtd"></div><div class="sub">Benchmark return</div></div>
+                <div class="card"><div class="label">Alpha vs Nifty</div><div class="value" id="cardAlpha"></div><div class="sub">Basket minus benchmark</div></div>
+                <div class="card"><div class="label">Median Stock YTD</div><div class="value" id="cardMedian"></div><div class="sub">Typical stock return</div></div>
+                <div class="card"><div class="label">Data Quality</div><div class="value" id="cardQuality"></div><div class="sub">Average score / 100</div></div>
+                <div class="card"><div class="label">Basket ex Top 1</div><div class="value" id="cardExTop1"></div><div class="sub">Concentration check</div></div>
+                <div class="card"><div class="label">Basket ex Top 3</div><div class="value" id="cardExTop3"></div><div class="sub">Breadth check</div></div>
+                <div class="card"><div class="label">% Beating Nifty</div><div class="value" id="cardBeating"></div><div class="sub">Breadth of outperformance</div></div>
+                <div class="card"><div class="label">High Risk Names</div><div class="value warning" id="cardHighRisk"></div><div class="sub">High / Extreme risk</div></div>
+                <div class="card"><div class="label">API Failures</div><div class="value warning" id="cardFailed"></div><div class="sub">Missing price data</div></div>
+                <div class="card"><div class="label">Corporate Actions</div><div class="value warning" id="cardCorp"></div><div class="sub">Split/dividend flags</div></div>
+            </div>
+
+            <div style="height:16px"></div>
+
+            <div class="grid two-col">
+                <div class="panel">
+                    <h3>Value Chain Performance</h3>
+                    <div class="panel-subtitle">YTD return by AI/Data Center infrastructure layer</div>
+                    <div class="chart-box"><canvas id="layerChart"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>Today's Investment Signals</h3>
+                    <div class="panel-subtitle">Auto-generated alerts from performance, concentration, risk and data quality</div>
+                    <div class="signals" id="signalsBox"></div>
+                </div>
+            </div>
+
+            <div style="height:16px"></div>
+
+            <div class="grid two-col">
+                <div class="panel">
+                    <h3>Top Contributors</h3>
+                    <div class="panel-subtitle">Equal-weight contribution to basket YTD</div>
+                    <div class="chart-box"><canvas id="contributorsChart"></canvas></div>
+                </div>
+                <div class="panel">
+                    <h3>Investment Score vs YTD</h3>
+                    <div class="panel-subtitle">Bubble view: score, return and layer dispersion</div>
+                    <div class="chart-box"><canvas id="scatterChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="valuechain" class="section">
+            <div class="panel">
+                <h3>Value Chain Heatmap</h3>
+                <div class="panel-subtitle">Layer-level performance, benchmark comparison and risk indication</div>
+                <div class="table-wrap">
+                    <table id="layerTable"></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="scorecard" class="section">
+            <div class="panel">
+                <h3>Stock Scorecard</h3>
+                <div class="panel-subtitle">Ticker-level monitoring with AI/DC relevance score, momentum, liquidity, risk and data-quality flags</div>
+                <div class="toolbar">
+                    <input id="searchInput" placeholder="Search ticker / company..." oninput="renderScorecard()">
+                    <select id="layerFilter" onchange="renderScorecard()"></select>
+                    <select id="classFilter" onchange="renderScorecard()"></select>
+                    <select id="riskFilter" onchange="renderScorecard()"></select>
+                </div>
+                <div class="table-wrap">
+                    <table id="scorecardTable"></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="attribution" class="section">
+            <div class="grid two-col">
+                <div class="panel">
+                    <h3>Top Contributors / Detractors</h3>
+                    <div class="panel-subtitle">Equal-weight contribution view</div>
+                    <div class="table-wrap">
+                        <table id="attributionTable"></table>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h3>Concentration Diagnostics</h3>
+                    <div class="panel-subtitle">Basket vs median and ex-top movers</div>
+                    <div id="concentrationBox"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="risk" class="section">
+            <div class="panel">
+                <h3>Risk & Data Quality Control</h3>
+                <div class="panel-subtitle">Names requiring validation before being used in an investment discussion</div>
+                <div class="table-wrap">
+                    <table id="riskTable"></table>
+                </div>
+            </div>
+        </section>
+
+        <section id="methodology" class="section">
+            <div class="panel">
+                <h3>Methodology</h3>
+                <div class="method-grid" id="methodologyGrid"></div>
+            </div>
+            <div style="height:16px"></div>
+            <div class="panel">
+                <h3>API Refresh Log</h3>
+                <div class="table-wrap">
+                    <table id="refreshTable"></table>
+                </div>
+            </div>
+        </section>
+
+        <div class="footer">
+            Research and monitoring dashboard only. Not a buy/sell recommendation. Validate all market data, adjusted prices and corporate actions before investment use.
+        </div>
+    </main>
+</div>
+
+<script>
+const dashboardData = {"title": "India AI & Data Center Infrastructure Dashboard", "subtitle": "Dynamic Investment Intelligence Dashboard", "summary": {"as_of_date": "2026-06-10", "generated_at": "2026-06-10 14:39:57", "provider_mode": "auto", "basket_ytd": 0.3969056298626959, "core_ytd": 0.27039938435354127, "median_ytd": 0.1826289259402869, "benchmark_ytd": -0.11212192334762128, "alpha": 0.5090275532103172, "ex_top1_ytd": 0.2708892314337113, "ex_top3_ytd": 0.18093485293447922, "percent_beating_benchmark": 0.8857142857142857, "avg_data_quality": 92.25581395348837, "high_risk_count": 20, "failed_count": 2, "stale_count": 0, "corporate_action_count": 1, "fallback_count": 43, "basket_count": 35, "core_count": 14, "universe_count": 45, "benchmark_provider": "Yahoo", "benchmark_latest_date": "2026-06-10", "top_contributor": {"symbol": "STLTECH", "company": "Sterlite Technologies", "layer": "Wires / Cables / Fiber", "classification": "Satellite", "note": "Fiber/optical exposure; extreme momentum and concentration risk.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 582.3499755859375, "ytd_return": 4.681463176448171, "return_1m": 0.4754242654557572, "return_3m": 2.232763281664592, "return_6m": 5.047247737603343, "avg_value_20d": 1634570818.7593765, "avg_volume_20d": 3040029.5, "volume_spike": 0.7704116029137217, "exposure_score": 78, "catalyst_score": 92, "momentum_score": 100, "liquidity_score": 78.0, "valuation_score": 15, "data_quality_score": 59.0, "investment_score": 73.15, "contribution_equal_weight": 0.13375609075566203, "contribution_core_weight": null, "valuation_risk": "Extreme", "manual_risk_level": "Extreme", "computed_risk_level": "Extreme", "flags": ["Fallback provider", "Extreme YTD move", "Very extreme YTD move - validate source", "Manual validation recommended"], "include_in_basket": true, "include_in_core": false}, "top_detractor": {"symbol": "KEC", "company": "KEC International", "layer": "Construction / EPC", "classification": "Satellite", "note": "Transmission and cabling EPC; order book angle.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 494.75, "ytd_return": -0.32987944171721173, "return_1m": -0.14991408934707906, "return_3m": -0.08192618744463065, "return_6m": -0.29767905255625493, "avg_value_20d": 628535680.5266113, "avg_volume_20d": 1276489.35, "volume_spike": 0.6943967060908106, "exposure_score": 72, "catalyst_score": 76, "momentum_score": 28.71341555433588, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 64.94268311086718, "contribution_equal_weight": -0.00942512690620605, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, "concentration_top3": 0.5363800548085194}, "metrics": [{"symbol": "POWERGRID", "company": "Power Grid Corporation of India", "layer": "Power Generation / Transmission", "classification": "Core", "note": "National transmission infrastructure; direct beneficiary from grid expansion.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 287.20001220703125, "ytd_return": 0.08854650182304069, "return_1m": -0.0762302417327938, "return_3m": -0.03833913250780718, "return_6m": 0.11231011271705094, "avg_value_20d": 4039613802.512416, "avg_volume_20d": 13839727.65, "volume_spike": 0.6018889396280858, "exposure_score": 72, "catalyst_score": 75, "momentum_score": 56.01390625438589, "liquidity_score": 90.0, "valuation_score": 85, "data_quality_score": 94.0, "investment_score": 75.20278125087718, "contribution_equal_weight": 0.0025299000520868768, "contribution_core_weight": 0.006324750130217193, "valuation_risk": "Low", "manual_risk_level": "Low", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "NTPC", "company": "NTPC", "layer": "Power Generation / Transmission", "classification": "Core", "note": "Large power producer; broad power demand beneficiary.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 351.6499938964844, "ytd_return": 0.05353814797504031, "return_1m": -0.1051024736672801, "return_3m": -0.0679830233934674, "return_6m": 0.10289455974684159, "avg_value_20d": 4206259275.5782456, "avg_volume_20d": 11150083.4, "volume_spike": 1.339828184603534, "exposure_score": 58, "catalyst_score": 66, "momentum_score": 52.73922427234706, "liquidity_score": 90.0, "valuation_score": 85, "data_quality_score": 94.0, "investment_score": 68.9978448544694, "contribution_equal_weight": 0.0015296613707154374, "contribution_core_weight": 0.0038241534267885935, "valuation_risk": "Low", "manual_risk_level": "Low", "computed_risk_level": "Low", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "POWERINDIA", "company": "Hitachi Energy India", "layer": "Power Equipment / T&D", "classification": "Core", "note": "HVDC, transformers and grid equipment; high-quality but valuation-sensitive.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 33265.0, "ytd_return": 0.799859322584136, "return_1m": 0.007419745608721939, "return_3m": 0.3187314172447968, "return_6m": 0.7370757180156657, "avg_value_20d": 7184185219.0, "avg_volume_20d": 201452.05, "volume_spike": 1.0787281638484196, "exposure_score": 92, "catalyst_score": 88, "momentum_score": 100, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 84.45, "contribution_equal_weight": 0.022853123502403885, "contribution_core_weight": 0.05713280875600971, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "CGPOWER", "company": "CG Power and Industrial Solutions", "layer": "Power Equipment / T&D", "classification": "Core", "note": "Power equipment and industrial systems; strong order book angle.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 908.0999755859375, "ytd_return": 0.4267193321427951, "return_1m": 0.058268268759544606, "return_3m": 0.247047459987902, "return_6m": 0.35755400836432205, "avg_value_20d": 3525985677.61976, "avg_volume_20d": 3925879.2, "volume_spike": 0.8087803618613634, "exposure_score": 84, "catalyst_score": 86, "momentum_score": 85.45641854334895, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 82.59128370866979, "contribution_equal_weight": 0.012191980918365574, "contribution_core_weight": 0.030479952295913937, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "SCHNEIDER", "company": "Schneider Electric Infrastructure", "layer": "Power Equipment / T&D", "classification": "Core", "note": "Critical electrical infrastructure; prior dataset had a major price inconsistency, so data quality must be monitored.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1082.9000244140625, "ytd_return": 0.5130641413218404, "return_1m": -0.17769002632080233, "return_3m": 0.17247732031073748, "return_6m": 0.5662423867164059, "avg_value_20d": 498852767.41646117, "avg_volume_20d": 420004.7, "volume_spike": 1.2094578941616605, "exposure_score": 90, "catalyst_score": 86, "momentum_score": 85.23347917595734, "liquidity_score": 62.0, "valuation_score": 35, "data_quality_score": 89.0, "investment_score": 77.29669583519149, "contribution_equal_weight": 0.014658975466338297, "contribution_core_weight": 0.036647438665845744, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider", "Manual validation recommended"], "include_in_basket": true, "include_in_core": true}, {"symbol": "SIEMENS", "company": "Siemens India", "layer": "Power Equipment / T&D", "classification": "Core", "note": "Industrial and power equipment exposure; watch demerger/corporate actions.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 3582.699951171875, "ytd_return": 0.1589622147905163, "return_1m": -0.006351271872679587, "return_3m": 0.09398762038737174, "return_6m": 0.14095087409665008, "avg_value_20d": 2167638418.93999, "avg_volume_20d": 580292.55, "volume_spike": 1.035186476200668, "exposure_score": 76, "catalyst_score": 72, "momentum_score": 64.59520240271561, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 73.91904048054313, "contribution_equal_weight": 0.0045417775654433236, "contribution_core_weight": 0.011354443913608308, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "ABB", "company": "ABB India", "layer": "Power Equipment / T&D", "classification": "Core", "note": "Automation and electrification exposure; valuation discipline required.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 6801.0, "ytd_return": 0.3191955628416687, "return_1m": 0.06473581213307233, "return_3m": 0.0970865993937704, "return_6m": 0.3205986761632684, "avg_value_20d": 2648501904.625, "avg_volume_20d": 384715.85, "volume_spike": 1.2060225748432252, "exposure_score": 78, "catalyst_score": 74, "momentum_score": 75.352984021031, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 73.22059680420621, "contribution_equal_weight": 0.009119873224047679, "contribution_core_weight": 0.022799683060119195, "valuation_risk": "High", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "GET&D", "company": "GE Vernova T&D India", "layer": "Power Equipment / T&D", "classification": "Core", "note": "Added as key T&D equipment exposure; ticker may require validation by provider.", "provider": "None", "latest_date": null, "latest_price": null, "ytd_return": null, "return_1m": null, "return_3m": null, "return_6m": null, "avg_value_20d": null, "avg_volume_20d": null, "volume_spike": null, "exposure_score": 90, "catalyst_score": 88, "momentum_score": 35.0, "liquidity_score": 35.0, "valuation_score": 35, "data_quality_score": 0.0, "investment_score": 55.95, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Missing price data", "API fetch failed"], "include_in_basket": true, "include_in_core": true}, {"symbol": "CUMMINSIND", "company": "Cummins India", "layer": "Backup / On-site Power", "classification": "Core", "note": "Generator and backup power leader.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 5609.5, "ytd_return": 0.2604588986327485, "return_1m": 0.07082180013362604, "return_3m": 0.18895718524798633, "return_6m": 0.24869972582043287, "avg_value_20d": 2993141148.375, "avg_volume_20d": 525984.65, "volume_spike": 0.5263765777195208, "exposure_score": 76, "catalyst_score": 72, "momentum_score": 74.21683863485949, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 75.8433677269719, "contribution_equal_weight": 0.007441682818078529, "contribution_core_weight": 0.018604207045196323, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "LT", "company": "Larsen & Toubro", "layer": "Construction / EPC", "classification": "Core", "note": "Large EPC with actual data center construction exposure; broad conglomerate dilution.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 3917.5, "ytd_return": -0.04459377694620925, "return_1m": 0.003949959669517833, "return_3m": 0.020578878918199317, "return_6m": -0.02624956178111093, "avg_value_20d": 7267096314.273035, "avg_volume_20d": 1837188.4, "volume_spike": 1.1066105141965843, "exposure_score": 62, "catalyst_score": 74, "momentum_score": 50.70114283491573, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 67.24022856698315, "contribution_equal_weight": -0.0012741079127488357, "contribution_core_weight": -0.0031852697818720893, "valuation_risk": "Medium", "manual_risk_level": "Low", "computed_risk_level": "Low", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "POLYCAB", "company": "Polycab India", "layer": "Wires / Cables / Fiber", "classification": "Core", "note": "Leading wires and cables player.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 9523.5, "ytd_return": 0.2411703375472436, "return_1m": 0.05052120677293037, "return_3m": 0.23313479217920507, "return_6m": 0.34522212020622933, "avg_value_20d": 2493745267.85, "avg_volume_20d": 264568.25, "volume_spike": 1.4804006149641917, "exposure_score": 76, "catalyst_score": 70, "momentum_score": 73.85945624259924, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 75.47189124851985, "contribution_equal_weight": 0.006890581072778388, "contribution_core_weight": 0.01722645268194597, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "KEI", "company": "KEI Industries", "layer": "Wires / Cables / Fiber", "classification": "Core", "note": "Wires and cables growth exposure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 5166.5, "ytd_return": 0.14577852683155235, "return_1m": 0.009082031249999956, "return_3m": 0.13874807141282797, "return_6m": 0.2595862730348457, "avg_value_20d": 1412190468.0986571, "avg_volume_20d": 270568.55, "volume_spike": 0.5641416934821138, "exposure_score": 78, "catalyst_score": 74, "momentum_score": 65.15469194765437, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 73.73093838953088, "contribution_equal_weight": 0.004165100766615781, "contribution_core_weight": 0.010412751916539453, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": true}, {"symbol": "THERMAX", "company": "Thermax", "layer": "Cooling Systems", "classification": "Core", "note": "Energy engineering and process cooling angle.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 4698.7998046875, "ytd_return": 0.5338512614995308, "return_1m": 0.033816572513003074, "return_3m": 0.4809164957320595, "return_6m": 0.6299996129591441, "avg_value_20d": 1505519643.684082, "avg_volume_20d": 316190.55, "volume_spike": 0.8933031047259319, "exposure_score": 74, "catalyst_score": 76, "momentum_score": 97.36428475465891, "liquidity_score": 78.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 75.5228569509318, "contribution_equal_weight": 0.01525289318570088, "contribution_core_weight": 0.0381322329642522, "valuation_risk": "High", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "BLUESTARCO", "company": "Blue Star", "layer": "Cooling Systems", "classification": "Core", "note": "Closest listed DC cooling pure-play among large names.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1581.699951171875, "ytd_return": -0.10749351385210848, "return_1m": -0.047799666233849014, "return_3m": -0.16214646135127786, "return_6m": -0.13416908862766863, "avg_value_20d": 721310912.5437195, "avg_volume_20d": 446291.4, "volume_spike": 1.0539840113432613, "exposure_score": 82, "catalyst_score": 76, "momentum_score": 41.58278072527435, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 70.51655614505488, "contribution_equal_weight": -0.003071243252917385, "contribution_core_weight": -0.007678108132293463, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "NETWEB", "company": "Netweb Technologies", "layer": "Hardware / Cloud / Servers", "classification": "Core", "note": "HPC servers and AI infrastructure; high beta.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 4295.60009765625, "ytd_return": 0.396534423757783, "return_1m": 9.31044714018725e-05, "return_3m": 0.2922595503922951, "return_6m": 0.3406154931390022, "avg_value_20d": 9783579408.03838, "avg_volume_20d": 2192748.15, "volume_spike": 0.7064678175649128, "exposure_score": 86, "catalyst_score": 88, "momentum_score": 83.90299883603592, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 79.4305997672072, "contribution_equal_weight": 0.011329554964508087, "contribution_core_weight": 0.028323887411270215, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": true}, {"symbol": "ADANIENT", "company": "Adani Enterprises / AdaniConneX", "layer": "Operators / Telecom / Platforms", "classification": "Operator", "note": "Data center platform angle; governance and group risk should remain visible.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 2931.10009765625, "ytd_return": 0.29694694586559733, "return_1m": 0.17234627425794757, "return_3m": 0.46811925752880046, "return_6m": 0.3129227761058231, "avg_value_20d": 8527770573.220093, "avg_volume_20d": 2990314.8, "volume_spike": 0.4932557602296588, "exposure_score": 72, "catalyst_score": 86, "momentum_score": 84.90804038771559, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 75.13160807754312, "contribution_equal_weight": 0.00848419845330278, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "TATACOMM", "company": "Tata Communications", "layer": "Operators / Telecom / Platforms", "classification": "Operator", "note": "Cloud, submarine cables and enterprise connectivity; margin pressure risk.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1978.5999755859375, "ytd_return": 0.09224398321056437, "return_1m": 0.25905184574351736, "return_3m": 0.33997020743603823, "return_6m": 0.0825627993901894, "avg_value_20d": 1988832531.3910706, "avg_volume_20d": 1047764.85, "volume_spike": 0.6473112740897922, "exposure_score": 64, "catalyst_score": 72, "momentum_score": 70.72271994837811, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 70.34454398967563, "contribution_equal_weight": 0.0026355423774446964, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "BHARTIARTL", "company": "Bharti Airtel / Nxtra", "layer": "Operators / Telecom / Platforms", "classification": "Operator", "note": "Telecom operator with data center exposure through Nxtra.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1775.199951171875, "ytd_return": -0.15883243303774397, "return_1m": 0.008750938695566646, "return_3m": -0.040639900697147846, "return_6m": -0.15787478597159632, "avg_value_20d": 19344998589.97405, "avg_volume_20d": 10442992.05, "volume_spike": 0.765984400036003, "exposure_score": 68, "catalyst_score": 78, "momentum_score": 42.38836866443069, "liquidity_score": 98.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 68.77767373288614, "contribution_equal_weight": -0.004538069515364114, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "RELIANCE", "company": "Reliance Industries", "layer": "Operators / Telecom / Platforms", "classification": "Operator", "note": "AI platform and data center capex narrative; conglomerate exposure dilutes purity.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1258.800048828125, "ytd_return": -0.19737224207110404, "return_1m": -0.08902156893993496, "return_3m": -0.10234227254625028, "return_6m": -0.1811576100619542, "avg_value_20d": 22471080118.03591, "avg_volume_20d": 17111763.95, "volume_spike": 1.2274414877023827, "exposure_score": 62, "catalyst_score": 90, "momentum_score": 37.06683321166901, "liquidity_score": 98.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 67.71336664233381, "contribution_equal_weight": -0.005639206916317258, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": true, "include_in_core": false}, {"symbol": "ANANTRAJ", "company": "Anant Raj", "layer": "Operators / Telecom / Platforms", "classification": "Satellite", "note": "Added as direct data center / cloud infrastructure real estate exposure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 519.3499755859375, "ytd_return": -0.06000004418834837, "return_1m": -0.035651309334746806, "return_3m": 0.07005247564614292, "return_6m": -0.011609166389533354, "avg_value_20d": 1750075234.3576965, "avg_volume_20d": 3228537.95, "volume_spike": 0.5522555496056659, "exposure_score": 76, "catalyst_score": 82, "momentum_score": 50.419587683521996, "liquidity_score": 78.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 67.6339175367044, "contribution_equal_weight": -0.0017142869768099534, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "ADANIGREEN", "company": "Adani Green Energy", "layer": "Power Generation / Transmission", "classification": "Satellite", "note": "Renewable power beneficiary; data center exposure is indirect.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1483.0, "ytd_return": 0.44555996169997925, "return_1m": 0.06867482321927487, "return_3m": 0.7306569701804557, "return_6m": 0.45292444622720285, "avg_value_20d": 6411186918.575623, "avg_volume_20d": 4450601.7, "volume_spike": 0.7037165334296259, "exposure_score": 45, "catalyst_score": 65, "momentum_score": 98.8331923884898, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 66.66663847769797, "contribution_equal_weight": 0.012730284619999407, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "VOLTAMP", "company": "Voltamp Transformers", "layer": "Power Equipment / T&D", "classification": "Satellite", "note": "Transformer manufacturer; relevant to power infrastructure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 9754.0, "ytd_return": 0.2520377382709711, "return_1m": 0.03282507412113511, "return_3m": 0.12056982020793838, "return_6m": 0.23281092012133464, "avg_value_20d": 445873579.375, "avg_volume_20d": 47285.45, "volume_spike": 0.8098262784852424, "exposure_score": 78, "catalyst_score": 72, "momentum_score": 71.43193399696428, "liquidity_score": 62.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 73.08638679939286, "contribution_equal_weight": 0.00720107823631346, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "SKIPPER", "company": "Skipper", "layer": "Power Equipment / T&D", "classification": "Satellite", "note": "Transmission tower / infrastructure supplier; higher beta.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 535.0, "ytd_return": 0.24259671389714765, "return_1m": 0.18454557119427073, "return_3m": 0.5636417055201273, "return_6m": 0.23045081651368804, "avg_value_20d": 657099700.3154266, "avg_volume_20d": 1237584.65, "volume_spike": 0.40280234568197015, "exposure_score": 68, "catalyst_score": 66, "momentum_score": 84.21807712343664, "liquidity_score": 78.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 69.59361542468733, "contribution_equal_weight": 0.006931334682775648, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "TARIL", "company": "Transformers & Rectifiers India", "layer": "Power Equipment / T&D", "classification": "Satellite", "note": "Transformer exposure; high beta and provider-symbol validation required.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 309.5, "ytd_return": 0.005196512293707656, "return_1m": -0.013545816733067761, "return_3m": 0.07093425605536341, "return_6m": 0.094606542882405, "avg_value_20d": 568303982.1853409, "avg_volume_20d": 1828377.65, "volume_spike": 0.703963428999474, "exposure_score": 82, "catalyst_score": 80, "momentum_score": 54.68500797170106, "liquidity_score": 78.0, "valuation_score": 35, "data_quality_score": 89.0, "investment_score": 69.48700159434021, "contribution_equal_weight": 0.00014847177982021874, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider", "Manual validation recommended"], "include_in_basket": true, "include_in_core": false}, {"symbol": "TECHNOE", "company": "Techno Electric & Engineering", "layer": "Power Equipment / T&D", "classification": "Satellite", "note": "Power infrastructure and EPC exposure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 991.7000122070312, "ytd_return": -0.06830140035655452, "return_1m": -0.2023004736508981, "return_3m": -0.09565927933096652, "return_6m": -0.08039689377245596, "avg_value_20d": 726466524.9584839, "avg_volume_20d": 628704.4, "volume_spike": 0.31115099560302106, "exposure_score": 74, "catalyst_score": 72, "momentum_score": 43.278974974259626, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 67.85579499485193, "contribution_equal_weight": -0.0019514685816158434, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "MTARTECH", "company": "MTAR Technologies", "layer": "Backup / On-site Power", "classification": "Satellite", "note": "High-beta fuel-cell / backup power narrative. Needs contribution cap due concentration risk.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 7106.5, "ytd_return": 1.9666040492590273, "return_1m": 0.08995398773006125, "return_3m": 0.9147761456565873, "return_6m": 2.0638068549256303, "avg_value_20d": 15143998630.675, "avg_volume_20d": 1999687.55, "volume_spike": 0.6077429446415266, "exposure_score": 72, "catalyst_score": 92, "momentum_score": 100, "liquidity_score": 98.0, "valuation_score": 15, "data_quality_score": 77.0, "investment_score": 75.14999999999999, "contribution_equal_weight": 0.056188687121686495, "contribution_core_weight": null, "valuation_risk": "Extreme", "manual_risk_level": "Extreme", "computed_risk_level": "Extreme", "flags": ["Fallback provider", "Extreme YTD move", "Manual validation recommended"], "include_in_basket": true, "include_in_core": false}, {"symbol": "KPIL", "company": "Kalpataru Projects International", "layer": "Construction / EPC", "classification": "Satellite", "note": "T&D and infrastructure EPC exposure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1273.300048828125, "ytd_return": 0.059141657414761406, "return_1m": 0.00887415692801019, "return_3m": 0.13677357073599317, "return_6m": 0.09682145064196535, "avg_value_20d": 251867850.50161132, "avg_volume_20d": 197143.05, "volume_spike": 0.7276492881691746, "exposure_score": 68, "catalyst_score": 66, "momentum_score": 59.9039991508962, "liquidity_score": 62.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 66.88079983017924, "contribution_equal_weight": 0.0016897616404217544, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "KEC", "company": "KEC International", "layer": "Construction / EPC", "classification": "Satellite", "note": "Transmission and cabling EPC; order book angle.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 494.75, "ytd_return": -0.32987944171721173, "return_1m": -0.14991408934707906, "return_3m": -0.08192618744463065, "return_6m": -0.29767905255625493, "avg_value_20d": 628535680.5266113, "avg_volume_20d": 1276489.35, "volume_spike": 0.6943967060908106, "exposure_score": 72, "catalyst_score": 76, "momentum_score": 28.71341555433588, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 64.94268311086718, "contribution_equal_weight": -0.00942512690620605, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "HFCL", "company": "HFCL", "layer": "Wires / Cables / Fiber", "classification": "Satellite", "note": "Added as optical/fiber infrastructure exposure; high beta.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 169.11000061035156, "ytd_return": 1.4537145255838224, "return_1m": 0.13909465824209422, "return_3m": 1.4224324097477896, "return_6m": 1.6206416210968073, "avg_value_20d": 9358760737.00333, "avg_volume_20d": 55325562.5, "volume_spike": 0.2823259501428476, "exposure_score": 72, "catalyst_score": 78, "momentum_score": 100, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 76.95, "contribution_equal_weight": 0.04153470073096636, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "RRKABEL", "company": "R R Kabel", "layer": "Wires / Cables / Fiber", "classification": "Satellite", "note": "Re-added as wires/cables exposure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 2167.5, "ytd_return": 0.47519221940320544, "return_1m": 0.12773152965660772, "return_3m": 0.48907669439022494, "return_6m": 0.5162644281217208, "avg_value_20d": 1389912958.430017, "avg_volume_20d": 675617.25, "volume_spike": 0.5795056298518133, "exposure_score": 66, "catalyst_score": 62, "momentum_score": 95.45747155248759, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 74.39149431049752, "contribution_equal_weight": 0.013576920554377299, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "STLTECH", "company": "Sterlite Technologies", "layer": "Wires / Cables / Fiber", "classification": "Satellite", "note": "Fiber/optical exposure; extreme momentum and concentration risk.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 582.3499755859375, "ytd_return": 4.681463176448171, "return_1m": 0.4754242654557572, "return_3m": 2.232763281664592, "return_6m": 5.047247737603343, "avg_value_20d": 1634570818.7593765, "avg_volume_20d": 3040029.5, "volume_spike": 0.7704116029137217, "exposure_score": 78, "catalyst_score": 92, "momentum_score": 100, "liquidity_score": 78.0, "valuation_score": 15, "data_quality_score": 59.0, "investment_score": 73.15, "contribution_equal_weight": 0.13375609075566203, "contribution_core_weight": null, "valuation_risk": "Extreme", "manual_risk_level": "Extreme", "computed_risk_level": "Extreme", "flags": ["Fallback provider", "Extreme YTD move", "Very extreme YTD move - validate source", "Manual validation recommended"], "include_in_basket": true, "include_in_core": false}, {"symbol": "HAVELLS", "company": "Havells India", "layer": "Wires / Cables / Fiber", "classification": "Satellite", "note": "Consumer/electrical mix; DC purity is moderate.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1155.5, "ytd_return": -0.17826346180490327, "return_1m": -0.05588637271033259, "return_3m": -0.1448750578049225, "return_6m": -0.1662050893621354, "avg_value_20d": 1052920877.6531556, "avg_volume_20d": 893636.35, "volume_spike": 0.7531643044735143, "exposure_score": 52, "catalyst_score": 48, "momentum_score": 37.647068339618286, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 56.529413667923656, "contribution_equal_weight": -0.005093241765854379, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 2"], "include_in_basket": true, "include_in_core": false}, {"symbol": "AMBER", "company": "Amber Enterprises", "layer": "Cooling Systems", "classification": "Satellite", "note": "Cooling ODM and electronics angle.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 7625.0, "ytd_return": 0.1826289259402869, "return_1m": -0.10709057907371622, "return_3m": 0.015651015651015676, "return_6m": 0.1587265405364333, "avg_value_20d": 3932713013.1, "avg_volume_20d": 527608.7, "volume_spike": 0.5123759331489417, "exposure_score": 64, "catalyst_score": 66, "momentum_score": 62.545700345277396, "liquidity_score": 90.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 69.00914006905548, "contribution_equal_weight": 0.005217969312579626, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "KIRLOSBROS", "company": "Kirloskar Brothers", "layer": "Cooling Systems", "classification": "Satellite", "note": "Pump systems relevant to liquid cooling infrastructure.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1724.800048828125, "ytd_return": 0.07077228491701137, "return_1m": 0.03411476921948697, "return_3m": 0.09462467619254644, "return_6m": 0.047746385607834174, "avg_value_20d": 132318847.02540894, "avg_volume_20d": 79459.75, "volume_spike": 0.8139340987103534, "exposure_score": 66, "catalyst_score": 62, "momentum_score": 59.92672362181718, "liquidity_score": 62.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 65.68534472436345, "contribution_equal_weight": 0.0020220652833431822, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "VOLTAS", "company": "Voltas", "layer": "Cooling Systems", "classification": "Satellite", "note": "Cooling and consumer mix; direct DC purity is lower than Blue Star.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1290.0, "ytd_return": -0.06812110489193035, "return_1m": -0.012629161882893203, "return_3m": -0.10966941937786356, "return_6m": -0.06555595798623692, "avg_value_20d": 1541325963.8144531, "avg_volume_20d": 1215018.1, "volume_spike": 0.47630730768537516, "exposure_score": 62, "catalyst_score": 56, "momentum_score": 45.78460887748473, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 62.356921775496936, "contribution_equal_weight": -0.0019463172826265814, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": true, "include_in_core": false}, {"symbol": "E2E", "company": "E2E Networks", "layer": "Hardware / Cloud / Servers", "classification": "Satellite", "note": "GPU cloud exposure; corporate action / split-adjustment must be checked.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 388.3999938964844, "ytd_return": 0.9427770981083208, "return_1m": 0.07730284639711349, "return_3m": 0.6035670828221293, "return_6m": 0.9286919479543312, "avg_value_20d": 761714959.4709076, "avg_volume_20d": 1969069.6, "volume_spike": 0.8892291059696417, "exposure_score": 82, "catalyst_score": 90, "momentum_score": 100, "liquidity_score": 78.0, "valuation_score": 15, "data_quality_score": 81.0, "investment_score": 76.24999999999999, "contribution_equal_weight": 0.026936488517380595, "contribution_core_weight": null, "valuation_risk": "Extreme", "manual_risk_level": "Extreme", "computed_risk_level": "Extreme", "flags": ["Fallback provider", "Corporate action: 1 split event(s)", "Manual validation recommended"], "include_in_basket": true, "include_in_core": false}, {"symbol": "SIFY", "company": "Sify Technologies", "layer": "Operators / Telecom / Platforms", "classification": "Watchlist", "note": "External-listed / IPO-watch style exposure; not part of NSE equal-weight basket.", "provider": "Yahoo", "latest_date": "2026-06-08", "latest_price": 15.789999961853027, "ytd_return": 0.2847843784266608, "return_1m": -0.03306797087421387, "return_3m": 0.09500692637383001, "return_6m": 0.3826619839198151, "avg_value_20d": 1329862.6471424103, "avg_volume_20d": 82105.0, "volume_spike": 1.5638511661896353, "exposure_score": 72, "catalyst_score": 70, "momentum_score": 71.76926438552272, "liquidity_score": 25.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 63.603852877104536, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, {"symbol": "KIRLOSENG", "company": "Kirloskar Oil Engines", "layer": "Backup / On-site Power", "classification": "Watchlist", "note": "Generator and engine exposure; watchlist until exposure and liquidity are validated.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1817.800048828125, "ytd_return": 0.4798868834085397, "return_1m": 0.09506027037838849, "return_3m": 0.26482056122108366, "return_6m": 0.4211025369561221, "avg_value_20d": 833712901.8007934, "avg_volume_20d": 463853.0, "volume_spike": 0.32682121275490295, "exposure_score": 64, "catalyst_score": 60, "momentum_score": 89.64267917440583, "liquidity_score": 78.0, "valuation_score": 60, "data_quality_score": 94.0, "investment_score": 72.32853583488117, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "Medium", "manual_risk_level": "Medium", "computed_risk_level": "Medium", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": false, "include_in_core": false}, {"symbol": "PSPPROJECT", "company": "PSP Projects", "layer": "Construction / EPC", "classification": "Watchlist", "note": "Construction exposure; DC purity requires validation.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 888.0999755859375, "ytd_return": 0.024514045796259376, "return_1m": 0.08569679166985034, "return_3m": 0.28208453866824224, "return_6m": 0.03871342173793857, "avg_value_20d": 139782342.1581604, "avg_volume_20d": 162092.75, "volume_spike": 1.4096003676907203, "exposure_score": 52, "catalyst_score": 50, "momentum_score": 62.611456173219906, "liquidity_score": 62.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 56.47229123464398, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, {"symbol": "CAPACITE", "company": "Capacite Infraprojects", "layer": "Construction / EPC", "classification": "Watchlist", "note": "Small-cap construction contractor; keep as satellite/watchlist only.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 215.77999877929688, "ytd_return": -0.15776741413685647, "return_1m": -0.1212380529524405, "return_3m": -0.012493688143192294, "return_6m": -0.16655077687807174, "avg_value_20d": 61421468.035749055, "avg_volume_20d": 275730.6, "volume_spike": 0.48349367099625506, "exposure_score": 58, "catalyst_score": 56, "momentum_score": 41.20609023761273, "liquidity_score": 45.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 53.19121804752254, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, {"symbol": "MANINFRA", "company": "Man Infraconstruction", "layer": "Construction / EPC", "classification": "Watchlist", "note": "Indirect construction/real estate exposure; not core.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 112.97000122070312, "ytd_return": -0.10982488614458252, "return_1m": -0.15123921265524054, "return_3m": 0.14022433009759583, "return_6m": -0.11639928868944616, "avg_value_20d": 229681796.43664247, "avg_volume_20d": 1974162.0, "volume_spike": 1.4675482559182074, "exposure_score": 42, "catalyst_score": 45, "momentum_score": 47.45057497762688, "liquidity_score": 62.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 49.69011499552538, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider", "Dividend events: 1"], "include_in_basket": false, "include_in_core": false}, {"symbol": "UNIVCABLES", "company": "Universal Cables", "layer": "Wires / Cables / Fiber", "classification": "Watchlist", "note": "Small-cap cable exposure; liquidity and purity checks required.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 1190.9000244140625, "ytd_return": 0.24324041555643938, "return_1m": 0.07603345327676747, "return_3m": 0.8390858572524762, "return_6m": 0.41411861294268526, "avg_value_20d": 483649276.9974762, "avg_volume_20d": 414984.55, "volume_spike": 0.42315792238530325, "exposure_score": 58, "catalyst_score": 54, "momentum_score": 89.51512124754032, "liquidity_score": 62.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 64.25302424950807, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, {"symbol": "KRNHEAT", "company": "KRN Heat Exchanger", "layer": "Cooling Systems", "classification": "Watchlist", "note": "Heat exchanger and coils supplier; symbol and liquidity validation required.", "provider": "None", "latest_date": null, "latest_price": null, "ytd_return": null, "return_1m": null, "return_3m": null, "return_6m": null, "avg_value_20d": null, "avg_volume_20d": null, "volume_spike": null, "exposure_score": 70, "catalyst_score": 66, "momentum_score": 35.0, "liquidity_score": 35.0, "valuation_score": 35, "data_quality_score": 0.0, "investment_score": 46.65, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Missing price data", "API fetch failed"], "include_in_basket": false, "include_in_core": false}, {"symbol": "TEJASNET", "company": "Tejas Networks", "layer": "Hardware / Cloud / Servers", "classification": "Watchlist", "note": "Optical/DCI exposure; volatile and harder to underwrite.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 550.7999877929688, "ytd_return": 0.2183144887347208, "return_1m": 0.16769127313742827, "return_3m": 0.18604650093028008, "return_6m": 0.21737202548893886, "avg_value_20d": 5520055420.784457, "avg_volume_20d": 10135103.1, "volume_spike": 1.3937199119365644, "exposure_score": 62, "catalyst_score": 58, "momentum_score": 73.0684490280922, "liquidity_score": 90.0, "valuation_score": 35, "data_quality_score": 94.0, "investment_score": 65.56368980561845, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "High", "manual_risk_level": "High", "computed_risk_level": "High", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, {"symbol": "TCS", "company": "Tata Consultancy Services", "layer": "IT Services / Reference", "classification": "Reference", "note": "Reference only. AI services exposure is less direct than infrastructure capex.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 2153.89990234375, "ytd_return": -0.31127492424111136, "return_1m": -0.08767399719488711, "return_3m": -0.1313100799107676, "return_6m": -0.3092202271036022, "avg_value_20d": 13083200863.087414, "avg_volume_20d": 5771429.5, "volume_spike": 0.4934098216048554, "exposure_score": 28, "catalyst_score": 40, "momentum_score": 29.52869067353135, "liquidity_score": 98.0, "valuation_score": 85, "data_quality_score": 94.0, "investment_score": 52.25573813470627, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "Low", "manual_risk_level": "Low", "computed_risk_level": "Low", "flags": ["Fallback provider", "Dividend events: 2"], "include_in_basket": false, "include_in_core": false}], "layers": [{"layer": "Operators / Telecom / Platforms", "count": 6, "included_count": 5, "ytd": -0.005402758044206935, "return_1m": 0.06309523608446996, "return_3m": 0.1470319534735167, "vs_benchmark": 0.10671916530341434, "avg_quality": 94.0, "top_name": "ADANIENT", "top_company": "Adani Enterprises / AdaniConneX", "top_return": 0.29694694586559733, "risk": "High"}, {"layer": "Power Generation / Transmission", "count": 3, "included_count": 3, "ytd": 0.19588153716602008, "return_1m": -0.03755263072693301, "return_3m": 0.20811160475972704, "vs_benchmark": 0.30800346051364136, "avg_quality": 94.0, "top_name": "ADANIGREEN", "top_company": "Adani Green Energy", "top_return": 0.44555996169997925, "risk": "Medium"}, {"layer": "Power Equipment / T&D", "count": 9, "included_count": 9, "ytd": 0.29437001530958096, "return_1m": -0.005788124084522561, "return_3m": 0.17653521330856012, "vs_benchmark": 0.40649193865720223, "avg_quality": 92.88888888888889, "top_name": "POWERINDIA", "top_company": "Hitachi Energy India", "top_return": 0.799859322584136, "risk": "High"}, {"layer": "Backup / On-site Power", "count": 3, "included_count": 2, "ytd": 1.113531473945888, "return_1m": 0.08038789393184365, "return_3m": 0.5518666654522868, "vs_benchmark": 1.225653397293509, "avg_quality": 88.33333333333333, "top_name": "MTARTECH", "top_company": "MTAR Technologies", "top_return": 1.9666040492590273, "risk": "Medium"}, {"layer": "Construction / EPC", "count": 6, "included_count": 3, "ytd": -0.10511052041621986, "return_1m": -0.04569665758318368, "return_3m": 0.02514208740318728, "vs_benchmark": 0.007011402931401414, "avg_quality": 94.0, "top_name": "KPIL", "top_company": "Kalpataru Projects International", "top_return": 0.059141657414761406, "risk": "High"}, {"layer": "Wires / Cables / Fiber", "count": 7, "included_count": 6, "ytd": 1.136509220668182, "return_1m": 0.12432788644450948, "return_3m": 0.7285466985982861, "vs_benchmark": 1.2486311440158033, "avg_quality": 89.0, "top_name": "STLTECH", "top_company": "Sterlite Technologies", "top_return": 4.681463176448171, "risk": "High"}, {"layer": "Cooling Systems", "count": 5, "included_count": 5, "ytd": 0.12232757072255804, "return_1m": -0.019917613091593678, "return_3m": 0.06387526136929604, "vs_benchmark": 0.23444949407017932, "avg_quality": 94.0, "top_name": "THERMAX", "top_company": "Thermax", "top_return": 0.5338512614995308, "risk": "Low"}, {"layer": "Hardware / Cloud / Servers", "count": 3, "included_count": 2, "ytd": 0.6696557609330519, "return_1m": 0.03869797543425768, "return_3m": 0.44791331660721223, "vs_benchmark": 0.7817776842806732, "avg_quality": 89.66666666666667, "top_name": "E2E", "top_company": "E2E Networks", "top_return": 0.9427770981083208, "risk": "High"}, {"layer": "IT Services / Reference", "count": 1, "included_count": 0, "ytd": -0.31127492424111136, "return_1m": -0.08767399719488711, "return_3m": -0.1313100799107676, "vs_benchmark": -0.19915300089349008, "avg_quality": 94.0, "top_name": null, "top_company": null, "top_return": null, "risk": "Low"}], "signals": [{"severity": "Positive", "signal": "Basket outperforming benchmark", "detail": "Equal-weight included basket is ahead of Nifty 50 by 50.9%."}, {"severity": "Warning", "signal": "Performance concentration risk", "detail": "Basket YTD exceeds median stock return by 21.4%. Winners are driving the basket."}, {"severity": "Warning", "signal": "Missing API data", "detail": "2 securities failed to load. Validate tickers/provider coverage."}, {"severity": "Info", "signal": "Fallback provider used", "detail": "43 securities used Yahoo or static fallback. Prefer paid adjusted-price API for production."}, {"severity": "Warning", "signal": "Corporate action detected", "detail": "1 securities show split/dividend events. Use adjusted returns only."}, {"severity": "Info", "signal": "Theme leadership", "detail": "Best performing layer: Wires / Cables / Fiber at 113.7%. Weakest: IT Services / Reference at -31.1%."}, {"severity": "Warning", "signal": "Extreme movers", "detail": "Validate adjusted prices and corporate actions for: STLTECH, MTARTECH."}], "benchmark": {"symbol": "NIFTY50", "company": "Nifty 50", "layer": "Benchmark", "classification": "Benchmark", "note": "Benchmark index.", "provider": "Yahoo", "latest_date": "2026-06-10", "latest_price": 23214.94921875, "ytd_return": -0.11212192334762128, "return_1m": -0.025231112913496778, "return_3m": -0.04314020540593544, "return_6m": -0.1008422813719968, "avg_value_20d": 10101324039.248047, "avg_volume_20d": 428485.0, "volume_spike": 0.0, "exposure_score": 0, "catalyst_score": 0, "momentum_score": 44.61876085398242, "liquidity_score": 98.0, "valuation_score": 50, "data_quality_score": 94.0, "investment_score": 35.623752170796486, "contribution_equal_weight": null, "contribution_core_weight": null, "valuation_risk": "Unknown", "manual_risk_level": "Unknown", "computed_risk_level": "Medium", "flags": ["Fallback provider"], "include_in_basket": false, "include_in_core": false}, "methodology": {"description": "Equal-weight analytical basket with separate Core, Operator, Satellite, Watchlist and Reference classifications.", "return_method": "Adjusted close is used when available. If adjusted close is unavailable, close is used and data quality is penalized.", "basket_inclusion": "Core, Operator and Satellite names marked include_in_basket=True are included in the equal-weight basket. Watchlist and Reference names are excluded.", "score_formula": "Investment Score = 30% Exposure + 20% Momentum + 15% Catalyst + 10% Liquidity + 15% Valuation Discipline + 10% Data Quality.", "disclaimer": "For research and monitoring only. Not a buy/sell recommendation."}};
+
+function fmtPct(x, digits=1) {
+    if (x === null || x === undefined || Number.isNaN(x)) return "n/a";
+    return (x * 100).toFixed(digits) + "%";
+}
+function fmtNum(x, digits=1) {
+    if (x === null || x === undefined || Number.isNaN(x)) return "n/a";
+    return Number(x).toLocaleString(undefined, {minimumFractionDigits: digits, maximumFractionDigits: digits});
+}
+function fmtPrice(x) {
+    if (x === null || x === undefined || Number.isNaN(x)) return "n/a";
+    return "₹" + Number(x).toLocaleString(undefined, {maximumFractionDigits: 2});
+}
+function fmtMoney(x) {
+    if (x === null || x === undefined || Number.isNaN(x)) return "n/a";
+    if (Math.abs(x) >= 10000000) return "₹" + (x/10000000).toFixed(1) + " Cr";
+    if (Math.abs(x) >= 100000) return "₹" + (x/100000).toFixed(1) + " L";
+    return "₹" + Math.round(x).toLocaleString();
+}
+function clsByValue(x) {
+    if (x === null || x === undefined || Number.isNaN(x)) return "neutral";
+    if (x > 0.001) return "positive";
+    if (x < -0.001) return "negative";
+    return "neutral";
+}
+function riskClass(x) {
+    if (x === "Extreme" || x === "High") return "negative";
+    if (x === "Medium") return "warning";
+    return "positive";
+}
+function scoreBar(v) {
+    const x = Math.max(0, Math.min(100, Number(v || 0)));
+    return `<div class="scorebar"><span style="width:${x}%"></span></div><div class="small">${x.toFixed(1)}</div>`;
+}
+function flagsHtml(flags) {
+    if (!flags || !flags.length) return `<span class="small">None</span>`;
+    return flags.map(f => `<span class="flag">${escapeHtml(f)}</span>`).join("");
+}
+function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+}
+function showSection(id, btn) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+}
+
+function setCard(id, value, subClass) {
+    const el = document.getElementById(id);
+    el.innerHTML = value;
+    el.className = "value " + (subClass || "");
+}
+
+function renderTop() {
+    const s = dashboardData.summary;
+    document.getElementById("sideAsOf").innerText = s.as_of_date;
+    document.getElementById("sideProvider").innerText = s.provider_mode + " / benchmark: " + s.benchmark_provider;
+    document.getElementById("sideUniverse").innerText = `${s.universe_count} names / ${s.basket_count} included`;
+    document.getElementById("generatedAt").innerText = s.generated_at;
+
+    setCard("cardBasketYtd", fmtPct(s.basket_ytd), clsByValue(s.basket_ytd));
+    setCard("cardCoreYtd", fmtPct(s.core_ytd), clsByValue(s.core_ytd));
+    setCard("cardBenchmarkYtd", fmtPct(s.benchmark_ytd), clsByValue(s.benchmark_ytd));
+    setCard("cardAlpha", fmtPct(s.alpha), clsByValue(s.alpha));
+    setCard("cardMedian", fmtPct(s.median_ytd), clsByValue(s.median_ytd));
+    setCard("cardQuality", fmtNum(s.avg_data_quality, 1), s.avg_data_quality >= 75 ? "positive" : (s.avg_data_quality >= 60 ? "warning" : "negative"));
+    setCard("cardExTop1", fmtPct(s.ex_top1_ytd), clsByValue(s.ex_top1_ytd));
+    setCard("cardExTop3", fmtPct(s.ex_top3_ytd), clsByValue(s.ex_top3_ytd));
+    setCard("cardBeating", fmtPct(s.percent_beating_benchmark), s.percent_beating_benchmark >= 0.5 ? "positive" : "warning");
+    setCard("cardHighRisk", String(s.high_risk_count), s.high_risk_count > 0 ? "warning" : "positive");
+    setCard("cardFailed", String(s.failed_count), s.failed_count > 0 ? "negative" : "positive");
+    setCard("cardCorp", String(s.corporate_action_count), s.corporate_action_count > 0 ? "warning" : "positive");
+}
+
+function renderSignals() {
+    const box = document.getElementById("signalsBox");
+    box.innerHTML = dashboardData.signals.map(sig => `
+        <div class="signal">
+            <div class="signal-top">
+                <div class="signal-title">${escapeHtml(sig.signal)}</div>
+                <span class="pill ${escapeHtml(sig.severity)}">${escapeHtml(sig.severity)}</span>
+            </div>
+            <div class="signal-detail">${escapeHtml(sig.detail)}</div>
+        </div>
+    `).join("");
+}
+
+function tableHtml(headers, rows) {
+    return `
+        <thead><tr>${headers.map(h => `<th onclick="sortTable(this)">${h}</th>`).join("")}</tr></thead>
+        <tbody>${rows.join("")}</tbody>
+    `;
+}
+
+function renderLayerTable() {
+    const headers = ["Layer", "Names", "Included", "YTD", "1M", "3M", "vs Nifty", "Top Name", "Top Return", "Quality", "Risk"];
+    const rows = dashboardData.layers.map(l => `
+        <tr>
+            <td><strong>${escapeHtml(l.layer)}</strong></td>
+            <td>${l.count}</td>
+            <td>${l.included_count}</td>
+            <td class="${clsByValue(l.ytd)}">${fmtPct(l.ytd)}</td>
+            <td class="${clsByValue(l.return_1m)}">${fmtPct(l.return_1m)}</td>
+            <td class="${clsByValue(l.return_3m)}">${fmtPct(l.return_3m)}</td>
+            <td class="${clsByValue(l.vs_benchmark)}">${fmtPct(l.vs_benchmark)}</td>
+            <td>${escapeHtml(l.top_name || "n/a")}<div class="small">${escapeHtml(l.top_company || "")}</div></td>
+            <td class="${clsByValue(l.top_return)}">${fmtPct(l.top_return)}</td>
+            <td>${scoreBar(l.avg_quality)}</td>
+            <td class="${riskClass(l.risk)}"><strong>${escapeHtml(l.risk)}</strong></td>
+        </tr>
+    `);
+    document.getElementById("layerTable").innerHTML = tableHtml(headers, rows);
+}
+
+function uniqueValues(arr, key) {
+    return [...new Set(arr.map(x => x[key]).filter(Boolean))].sort();
+}
+function populateFilters() {
+    const metrics = dashboardData.metrics;
+    const layerSelect = document.getElementById("layerFilter");
+    const classSelect = document.getElementById("classFilter");
+    const riskSelect = document.getElementById("riskFilter");
+
+    layerSelect.innerHTML = `<option value="">All layers</option>` + uniqueValues(metrics, "layer").map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    classSelect.innerHTML = `<option value="">All classifications</option>` + uniqueValues(metrics, "classification").map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    riskSelect.innerHTML = `<option value="">All risk levels</option>` + uniqueValues(metrics, "computed_risk_level").map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+}
+
+function filteredMetrics() {
+    const q = document.getElementById("searchInput").value.toLowerCase().trim();
+    const layer = document.getElementById("layerFilter").value;
+    const cls = document.getElementById("classFilter").value;
+    const risk = document.getElementById("riskFilter").value;
+
+    return dashboardData.metrics.filter(m => {
+        const hay = `${m.symbol} ${m.company} ${m.layer} ${m.classification} ${m.note}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (layer && m.layer !== layer) return false;
+        if (cls && m.classification !== cls) return false;
+        if (risk && m.computed_risk_level !== risk) return false;
+        return true;
+    });
+}
+
+function renderScorecard() {
+    const headers = ["Ticker", "Company", "Layer", "Class", "Price", "YTD", "1M", "3M", "vs Nifty", "Contribution", "Inv. Score", "Quality", "Liquidity", "Risk", "Provider", "Flags", "Note"];
+    const bench = dashboardData.summary.benchmark_ytd;
+    const rows = filteredMetrics().map(m => {
+        const vs = (m.ytd_return != null && bench != null) ? m.ytd_return - bench : null;
+        return `
+        <tr>
+            <td><strong>${escapeHtml(m.symbol)}</strong></td>
+            <td>${escapeHtml(m.company)}</td>
+            <td>${escapeHtml(m.layer)}</td>
+            <td>${escapeHtml(m.classification)}</td>
+            <td>${fmtPrice(m.latest_price)}<div class="small">${escapeHtml(m.latest_date || "n/a")}</div></td>
+            <td class="${clsByValue(m.ytd_return)}"><strong>${fmtPct(m.ytd_return)}</strong></td>
+            <td class="${clsByValue(m.return_1m)}">${fmtPct(m.return_1m)}</td>
+            <td class="${clsByValue(m.return_3m)}">${fmtPct(m.return_3m)}</td>
+            <td class="${clsByValue(vs)}">${fmtPct(vs)}</td>
+            <td class="${clsByValue(m.contribution_equal_weight)}">${fmtPct(m.contribution_equal_weight, 2)}</td>
+            <td>${scoreBar(m.investment_score)}</td>
+            <td>${scoreBar(m.data_quality_score)}</td>
+            <td>${scoreBar(m.liquidity_score)}<div class="small">${fmtMoney(m.avg_value_20d)}</div></td>
+            <td class="${riskClass(m.computed_risk_level)}"><strong>${escapeHtml(m.computed_risk_level)}</strong><div class="small">Valuation: ${escapeHtml(m.valuation_risk)}</div></td>
+            <td>${escapeHtml(m.provider)}</td>
+            <td>${flagsHtml(m.flags)}</td>
+            <td>${escapeHtml(m.note)}</td>
+        </tr>`;
+    });
+    document.getElementById("scorecardTable").innerHTML = tableHtml(headers, rows);
+}
+
+function renderAttribution() {
+    const included = dashboardData.metrics
+        .filter(m => m.include_in_basket && m.contribution_equal_weight !== null)
+        .sort((a,b) => (b.contribution_equal_weight || 0) - (a.contribution_equal_weight || 0));
+
+    const headers = ["Rank", "Ticker", "Company", "Layer", "YTD", "Contribution", "Class", "Risk", "Quality"];
+    const rows = included.map((m, i) => `
+        <tr>
+            <td>${i+1}</td>
+            <td><strong>${escapeHtml(m.symbol)}</strong></td>
+            <td>${escapeHtml(m.company)}</td>
+            <td>${escapeHtml(m.layer)}</td>
+            <td class="${clsByValue(m.ytd_return)}"><strong>${fmtPct(m.ytd_return)}</strong></td>
+            <td class="${clsByValue(m.contribution_equal_weight)}">${fmtPct(m.contribution_equal_weight, 2)}</td>
+            <td>${escapeHtml(m.classification)}</td>
+            <td class="${riskClass(m.computed_risk_level)}">${escapeHtml(m.computed_risk_level)}</td>
+            <td>${fmtNum(m.data_quality_score, 1)}</td>
+        </tr>
+    `);
+    document.getElementById("attributionTable").innerHTML = tableHtml(headers, rows);
+
+    const s = dashboardData.summary;
+    document.getElementById("concentrationBox").innerHTML = `
+        <div class="grid">
+            <div class="card"><div class="label">Basket YTD</div><div class="value ${clsByValue(s.basket_ytd)}">${fmtPct(s.basket_ytd)}</div><div class="sub">Included equal-weight basket</div></div>
+            <div class="card"><div class="label">Median YTD</div><div class="value ${clsByValue(s.median_ytd)}">${fmtPct(s.median_ytd)}</div><div class="sub">Typical included stock</div></div>
+            <div class="card"><div class="label">Basket ex Top 1</div><div class="value ${clsByValue(s.ex_top1_ytd)}">${fmtPct(s.ex_top1_ytd)}</div><div class="sub">Checks dependency on the largest winner</div></div>
+            <div class="card"><div class="label">Basket ex Top 3</div><div class="value ${clsByValue(s.ex_top3_ytd)}">${fmtPct(s.ex_top3_ytd)}</div><div class="sub">Checks breadth of the theme</div></div>
+            <div class="card"><div class="label">Top-3 Positive Contribution Share</div><div class="value warning">${fmtPct(s.concentration_top3)}</div><div class="sub">Higher means more concentration</div></div>
+        </div>
+    `;
+}
+
+function renderRiskTable() {
+    const riskRows = dashboardData.metrics
+        .filter(m => m.computed_risk_level === "High" || m.computed_risk_level === "Extreme" || (m.flags && m.flags.length))
+        .sort((a,b) => {
+            const order = {"Extreme": 1, "High": 2, "Medium": 3, "Low": 4};
+            return (order[a.computed_risk_level] || 9) - (order[b.computed_risk_level] || 9) || (a.data_quality_score || 0) - (b.data_quality_score || 0);
+        });
+
+    const headers = ["Ticker", "Company", "Class", "YTD", "Risk", "Data Quality", "Provider", "Latest Date", "Flags", "Action"];
+    const rows = riskRows.map(m => {
+        let action = "Monitor";
+        if (m.ytd_return === null) action = "Validate ticker / API coverage";
+        else if (m.data_quality_score < 50) action = "Do not use before validation";
+        else if (m.computed_risk_level === "Extreme") action = "Cap contribution and validate adjusted price";
+        else if (m.computed_risk_level === "High") action = "Review before IC discussion";
+        return `
+            <tr>
+                <td><strong>${escapeHtml(m.symbol)}</strong></td>
+                <td>${escapeHtml(m.company)}</td>
+                <td>${escapeHtml(m.classification)}</td>
+                <td class="${clsByValue(m.ytd_return)}">${fmtPct(m.ytd_return)}</td>
+                <td class="${riskClass(m.computed_risk_level)}"><strong>${escapeHtml(m.computed_risk_level)}</strong></td>
+                <td>${scoreBar(m.data_quality_score)}</td>
+                <td>${escapeHtml(m.provider)}</td>
+                <td>${escapeHtml(m.latest_date || "n/a")}</td>
+                <td>${flagsHtml(m.flags)}</td>
+                <td>${escapeHtml(action)}</td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("riskTable").innerHTML = tableHtml(headers, rows);
+}
+
+function renderMethodology() {
+    const m = dashboardData.methodology;
+    const items = [
+        ["Dashboard purpose", m.description],
+        ["Return calculation", m.return_method],
+        ["Basket inclusion", m.basket_inclusion],
+        ["Scoring formula", m.score_formula],
+        ["Disclaimer", m.disclaimer],
+    ];
+    document.getElementById("methodologyGrid").innerHTML = items.map(([h,p]) => `
+        <div class="method-item"><h4>${escapeHtml(h)}</h4><p>${escapeHtml(p)}</p></div>
+    `).join("");
+
+    const providers = {};
+    dashboardData.metrics.forEach(m => {
+        providers[m.provider] = (providers[m.provider] || 0) + 1;
+    });
+    const headers = ["Provider", "Names Loaded"];
+    const rows = Object.keys(providers).sort().map(k => `<tr><td><strong>${escapeHtml(k)}</strong></td><td>${providers[k]}</td></tr>`);
+    rows.push(`<tr><td><strong>Benchmark Provider</strong></td><td>${escapeHtml(dashboardData.summary.benchmark_provider)} / latest ${escapeHtml(dashboardData.summary.benchmark_latest_date || "n/a")}</td></tr>`);
+    rows.push(`<tr><td><strong>Generated At</strong></td><td>${escapeHtml(dashboardData.summary.generated_at)}</td></tr>`);
+    rows.push(`<tr><td><strong>As Of Date</strong></td><td>${escapeHtml(dashboardData.summary.as_of_date)}</td></tr>`);
+    document.getElementById("refreshTable").innerHTML = tableHtml(headers, rows);
+}
+
+function sortTable(th) {
+    const table = th.closest("table");
+    const idx = Array.from(th.parentNode.children).indexOf(th);
+    const tbody = table.querySelector("tbody");
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    const asc = th.dataset.asc !== "1";
+    rows.sort((a,b) => {
+        const ta = a.children[idx]?.innerText.trim() || "";
+        const tb = b.children[idx]?.innerText.trim() || "";
+        const na = parseFloat(ta.replace(/[₹,% CrL]/g, ""));
+        const nb = parseFloat(tb.replace(/[₹,% CrL]/g, ""));
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return asc ? na - nb : nb - na;
+        return asc ? ta.localeCompare(tb) : tb.localeCompare(ta);
+    });
+    th.dataset.asc = asc ? "1" : "0";
+    rows.forEach(r => tbody.appendChild(r));
+}
+
+function renderCharts() {
+    const gridColor = "rgba(255,255,255,0.09)";
+    const textColor = "#cfe2f7";
+
+    const layerLabels = dashboardData.layers.map(l => l.layer);
+    const layerReturns = dashboardData.layers.map(l => l.ytd == null ? 0 : l.ytd * 100);
+
+    new Chart(document.getElementById("layerChart"), {
+        type: "bar",
+        data: {
+            labels: layerLabels,
+            datasets: [{
+                label: "YTD %",
+                data: layerReturns,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor } } },
+            scales: {
+                x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            }
+        }
+    });
+
+    const contrib = dashboardData.metrics
+        .filter(m => m.include_in_basket && m.contribution_equal_weight !== null)
+        .sort((a,b) => Math.abs(b.contribution_equal_weight || 0) - Math.abs(a.contribution_equal_weight || 0))
+        .slice(0, 12);
+
+    new Chart(document.getElementById("contributorsChart"), {
+        type: "bar",
+        data: {
+            labels: contrib.map(m => m.symbol),
+            datasets: [{
+                label: "Contribution %",
+                data: contrib.map(m => (m.contribution_equal_weight || 0) * 100),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor } } },
+            scales: {
+                x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                y: { ticks: { color: textColor }, grid: { color: gridColor } }
+            }
+        }
+    });
+
+    const scatter = dashboardData.metrics
+        .filter(m => m.ytd_return !== null)
+        .map(m => ({
+            x: m.investment_score,
+            y: m.ytd_return * 100,
+            r: Math.max(4, Math.min(18, (m.exposure_score || 50) / 6)),
+            symbol: m.symbol,
+            company: m.company,
+            layer: m.layer
+        }));
+
+    new Chart(document.getElementById("scatterChart"), {
+        type: "bubble",
+        data: {
+            datasets: [{
+                label: "Stocks",
+                data: scatter,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: textColor } },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const d = ctx.raw;
+                            return `${d.symbol}: Score ${d.x.toFixed(1)}, YTD ${d.y.toFixed(1)}%`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { title: { display: true, text: "Investment Score", color: textColor }, ticks: { color: textColor }, grid: { color: gridColor } },
+                y: { title: { display: true, text: "YTD Return %", color: textColor }, ticks: { color: textColor }, grid: { color: gridColor } }
+            }
+        }
+    });
+}
+
+function init() {
+    renderTop();
+    renderSignals();
+    renderLayerTable();
+    populateFilters();
+    renderScorecard();
+    renderAttribution();
+    renderRiskTable();
+    renderMethodology();
+    renderCharts();
+}
+init();
+</script>
+</body>
+</html>
